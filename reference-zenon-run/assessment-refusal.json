@@ -1,0 +1,34 @@
+{
+  "run_utc": "2026-08-28T19:01:49.600100+00:00",
+  "agent_name": "wab-case-intake-classifier-langtool",
+  "agent_version": "4",
+  "project_endpoint": "https://aif-zenon-wab-eus2.services.ai.azure.com/api/projects/proj-wab-demo",
+  "deployment": "gpt-5-1",
+  "gateway_routed": false,
+  "results": [
+    {
+      "case_id": "C3-longrun",
+      "shape": "optionb",
+      "elapsed_s": 6.61,
+      "classified": false,
+      "error_type": "RedactionConfigError",
+      "check": "too_long_for_one_document",
+      "detail": "6642chars/limit5000",
+      "message": "This email is 6642 characters, above the 5000 that fit in one redaction document. Splitting it costs placeholder identity, because the redaction service numbers entities per document, so the email is not classified. Set WAB_TOOL_REDACTION_ALLOW_CHUNKED=1 to accept that trade.",
+      "diagnostics": {},
+      "diagnosis": {
+        "cause": "other",
+        "exception_type": "RedactionConfigError",
+        "status_code": null,
+        "provider_code": null,
+        "filtered_categories": [],
+        "severities": {},
+        "filter_side": null,
+        "tool_name": null,
+        "message_shape": "This email is #### characters, above the #### that fit in one redaction document. Splitting it costs placeholder identity, because the redaction service numbers entities per document, so the email is not classified. Set WAB_TOOL_REDACTION_ALLOW_CHUNKED=# to accept that trade."
+      },
+      "refusal_source": "deterministic_check",
+      "attempt": 1
+    }
+  ]
+}

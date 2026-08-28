@@ -1,0 +1,169 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Azure AI Language personal-data detection",
+    "description": "The synchronous analyze-text surface on the multi-service Foundry account, narrowed to the PiiEntityRecognition task. Discovery and classification only: the service returns the entities it found and their offsets, and the caller decides what to do with them. This is the shape the WAB enterprise standard describes.",
+    "version": "2026-05-01"
+  },
+  "servers": [
+    {
+      "url": "https://REPLACE-WITH-FOUNDRY-ACCOUNT.cognitiveservices.azure.com",
+      "description": "The Foundry account origin. The Language interface rides on the multi-service account; no separate resource is provisioned."
+    }
+  ],
+  "paths": {
+    "/language/:analyze-text": {
+      "post": {
+        "operationId": "analyzeTextPii",
+        "summary": "Find personal-data entities in one piece of text",
+        "description": "Submit the email subject or body and receive the personal-data entities found in it, each with its category, its offset, its length and a confidence score. The response does not rewrite the text.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "enum": ["2026-05-01"], "default": "2026-05-01" },
+            "description": "The service API version. Pinned. Named in the tool's default_params so the service supplies it and the model is never asked for it: the model omits it otherwise and the tool call is rejected before it leaves Foundry."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AnalyzeTextPiiRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The entities found.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AnalyzeTextPiiResponse" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnalyzeTextPiiRequest": {
+        "type": "object",
+        "required": ["kind", "parameters", "analysisInput"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["PiiEntityRecognition"],
+            "description": "The task. Always PiiEntityRecognition."
+          },
+          "parameters": {
+            "type": "object",
+            "required": ["modelVersion", "piiCategories", "stringIndexType"],
+            "properties": {
+              "modelVersion": { "type": "string", "enum": ["latest"] },
+              "piiCategories": {
+                "type": "array",
+                "description": "The pinned category list. Send all seventeen on every call so the service narrows to this list rather than returning whatever it recognises.",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "Person",
+                    "PhoneNumber",
+                    "Address",
+                    "Email",
+                    "IPAddress",
+                    "Age",
+                    "ABARoutingNumber",
+                    "CreditCardNumber",
+                    "InternationalBankingAccountNumber",
+                    "USBankAccountNumber",
+                    "EUDebitCardNumber",
+                    "CABankAccountNumber",
+                    "AUBankAccountNumber",
+                    "USSocialSecurityNumber",
+                    "USDriversLicenseNumber",
+                    "USIndividualTaxpayerIdentification",
+                    "USUKPassportNumber"
+                  ]
+                }
+              },
+              "stringIndexType": { "type": "string", "enum": ["UnicodeCodePoint"] },
+              "redactionPolicy": {
+                "type": "object",
+                "description": "Fixed. entityMask makes the SERVICE replace each detected value with a numbered tag such as [PERSON-1], so the masking is done by the service and not by the model rewriting text by hand. Identical values share a tag, so the same person keeps one number and two different people always carry two different numbers.",
+                "required": ["policyKind"],
+                "properties": {
+                  "policyKind": {
+                    "type": "string",
+                    "enum": ["entityMask"],
+                    "default": "entityMask"
+                  }
+                }
+              }
+            },
+            "required": ["modelVersion", "piiCategories", "stringIndexType", "redactionPolicy"]
+          },
+          "analysisInput": {
+            "type": "object",
+            "required": ["documents"],
+            "properties": {
+              "documents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "language", "text"],
+                  "properties": {
+                    "id": { "type": "string" },
+                    "language": { "type": "string", "enum": ["en"] },
+                    "text": {
+                      "type": "string",
+                      "description": "A verbatim stretch of the email being processed. Copy it exactly, character for character, including line breaks: never summarise, never re-wrap, never paraphrase, and never leave anything out. The service accepts at most 5120 characters per document, so a longer email must be sent as several documents in this array that between them cover every character of the message, with consecutive documents overlapping by at least 1000 characters so no value falls across a join and escapes detection."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "AnalyzeTextPiiResponse": {
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string" },
+          "results": {
+            "type": "object",
+            "properties": {
+              "modelVersion": { "type": "string" },
+              "documents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "entities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "category": { "type": "string" },
+                          "subcategory": { "type": "string" },
+                          "offset": { "type": "integer" },
+                          "length": { "type": "integer" },
+                          "confidenceScore": { "type": "number" }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "errors": { "type": "array", "items": { "type": "object" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

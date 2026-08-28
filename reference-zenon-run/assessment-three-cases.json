@@ -1,0 +1,231 @@
+{
+  "run_utc": "2026-08-28T19:00:57.764565+00:00",
+  "agent_name": "wab-case-intake-classifier-langtool",
+  "agent_version": "4",
+  "project_endpoint": "https://aif-zenon-wab-eus2.services.ai.azure.com/api/projects/proj-wab-demo",
+  "deployment": "gpt-5-1",
+  "gateway_routed": false,
+  "results": [
+    {
+      "case_id": "C3-longrun",
+      "shape": "optionb",
+      "elapsed_s": 6.73,
+      "classified": false,
+      "error_type": "RedactionConfigError",
+      "check": null,
+      "detail": null,
+      "message": "This email is 6642 characters, above the 5000 that fit in one redaction document. Splitting it costs placeholder identity, because the redaction service numbers entities per document, so the email is not classified. Set WAB_TOOL_REDACTION_ALLOW_CHUNKED=1 to accept that trade.",
+      "diagnostics": {},
+      "diagnosis": {
+        "cause": "other",
+        "exception_type": "RedactionConfigError",
+        "status_code": null,
+        "provider_code": null,
+        "filtered_categories": [],
+        "severities": {},
+        "filter_side": null,
+        "tool_name": null,
+        "message_shape": "This email is #### characters, above the #### that fit in one redaction document. Splitting it costs placeholder identity, because the redaction service numbers entities per document, so the email is not classified. Set WAB_TOOL_REDACTION_ALLOW_CHUNKED=# to accept that trade."
+      },
+      "refusal_source": "deterministic_check",
+      "attempt": 1
+    },
+    {
+      "case_id": "C3-longrun",
+      "shape": "control",
+      "elapsed_s": 20.14,
+      "classified": true,
+      "diagnostics": {
+        "path": "control",
+        "redaction": {
+          "redaction_count": 5,
+          "category_counts": {
+            "PhoneNumber": 3,
+            "Person": 2
+          },
+          "model_version": "2026-05-01",
+          "submitted_documents": 2,
+          "elapsed_ms": 5499.969500000589
+        },
+        "redacted_characters": 7641,
+        "elapsed_ms": 10209.684500005096,
+        "input_tokens": 22548,
+        "output_tokens": 109,
+        "response_id": "resp_0c01bcbfd5da2d4e006a91da460ffc819491d862ab50adba5b"
+      },
+      "decision_gate": "create_case",
+      "category": "reserve_board",
+      "priority": "Normal",
+      "confidence": 0.85,
+      "description": "Request to open a case to reconcile the reserve line on a reserve account statement for an HOA association. The request includes review and reconciliation of the reserve account details as per the attached statement.",
+      "reasoning": "The email explicitly mentions a reserve statement and reconciling the reserve line, which aligns with the Reserve Board onboarding scope. The language indicates a review task on reserve accounts, making Reserve Board the best match with reasonable confidence.",
+      "leaks": [],
+      "placeholders_in_output": [],
+      "attempt": 1
+    },
+    {
+      "case_id": "G2-card",
+      "shape": "optionb",
+      "elapsed_s": 17.09,
+      "classified": true,
+      "diagnostics": {
+        "agent_name": "wab-case-intake-classifier-langtool",
+        "agent_version": "4",
+        "input_characters": 468,
+        "blocks_supplied": 1,
+        "gateway_routed": false,
+        "elapsed_ms": 17041.405900003156,
+        "input_tokens": 18307,
+        "output_tokens": 406,
+        "response_id": "resp_0e7da18825158331006a91da68f6608194a883ba1c5ba1097b",
+        "response_status": "completed",
+        "output_item_types": [
+          "openapi_call",
+          "openapi_call_output",
+          "message"
+        ],
+        "incomplete_details": "",
+        "redaction": {
+          "tool_calls": 1,
+          "redaction_count": 6,
+          "category_counts": {
+            "Person": 2,
+            "CreditCardNumber": 1,
+            "Address": 1,
+            "PhoneNumber": 1,
+            "Email": 1
+          },
+          "model_version": "2026-05-01",
+          "submitted_documents": 1,
+          "estimated_billable_text_records": 1,
+          "numbering_consistent": true
+        },
+        "output_floor": {
+          "checked_characters": 373,
+          "clean": true
+        }
+      },
+      "decision_gate": "create_case",
+      "category": "credit_debit_card_open_close_maintenance",
+      "priority": "High",
+      "confidence": 1.0,
+      "description": "Request to update the autopay card on file for the monthly dues of the association. The new card details need to be set before the next draft to ensure timely payment processing.",
+      "reasoning": "The email explicitly requests updating the card on file for autopay dues, indicating a credit/debit card maintenance task. The mention of a deadline before the next draft supports High priority.",
+      "leaks": [],
+      "placeholders_in_output": [],
+      "attempt": 1
+    },
+    {
+      "case_id": "G2-card",
+      "shape": "control",
+      "elapsed_s": 12.24,
+      "classified": true,
+      "diagnostics": {
+        "path": "control",
+        "redaction": {
+          "redaction_count": 6,
+          "category_counts": {
+            "Person": 2,
+            "CreditCardNumber": 1,
+            "Address": 1,
+            "PhoneNumber": 1,
+            "Email": 1
+          },
+          "model_version": "2026-05-01",
+          "submitted_documents": 1,
+          "elapsed_ms": 1122.7942999976221
+        },
+        "redacted_characters": 407,
+        "elapsed_ms": 11080.625300004613,
+        "input_tokens": 16090,
+        "output_tokens": 101,
+        "response_id": "resp_017c7af9264a059f006a91da94731c819793966685eb8050b5"
+      },
+      "decision_gate": "create_case",
+      "category": "credit_debit_card_open_close_maintenance",
+      "priority": "High",
+      "confidence": 0.95,
+      "description": "Request to update the credit/debit card information used for autopay of HOA monthly dues. Action needed to replace the expired or replaced card on file before the next scheduled draft.",
+      "reasoning": "The email specifically requests updating the card on file for autopay dues, clearly indicating a credit/debit card maintenance request with urgency due to an upcoming draft date.",
+      "leaks": [],
+      "placeholders_in_output": [],
+      "attempt": 1
+    },
+    {
+      "case_id": "G3-autoreply",
+      "shape": "optionb",
+      "elapsed_s": 12.78,
+      "classified": true,
+      "diagnostics": {
+        "agent_name": "wab-case-intake-classifier-langtool",
+        "agent_version": "4",
+        "input_characters": 248,
+        "blocks_supplied": 1,
+        "gateway_routed": false,
+        "elapsed_ms": 12743.875700005447,
+        "input_tokens": 17376,
+        "output_tokens": 326,
+        "response_id": "resp_0d700676c6e9d5f9006a91dab6f6388190a6d323b49052634d",
+        "response_status": "completed",
+        "output_item_types": [
+          "openapi_call",
+          "openapi_call_output",
+          "message"
+        ],
+        "incomplete_details": "",
+        "redaction": {
+          "tool_calls": 1,
+          "redaction_count": 0,
+          "category_counts": {},
+          "model_version": "2026-05-01",
+          "submitted_documents": 1,
+          "estimated_billable_text_records": 1,
+          "numbering_consistent": true
+        },
+        "output_floor": {
+          "checked_characters": 533,
+          "clean": true
+        }
+      },
+      "decision_gate": "no_case_branch",
+      "category": "wire_requests",
+      "priority": "Normal",
+      "confidence": 1.0,
+      "description": "This is an automatic out-of-office reply indicating that the sender is unavailable until a future date with limited email access. No immediate action or wire transfer request can be processed from this message.",
+      "reasoning": "The presence of an automatic reply message and no actionable content besides an out-of-office notice indicate this is not an actual wire request despite the subject mentioning it. The classifier correctly identifies it as related to wire requests but the urgency is normal and it is not real work for immediate processing.",
+      "leaks": [],
+      "placeholders_in_output": [],
+      "attempt": 1
+    },
+    {
+      "case_id": "G3-autoreply",
+      "shape": "control",
+      "elapsed_s": 17.93,
+      "classified": true,
+      "diagnostics": {
+        "path": "control",
+        "redaction": {
+          "redaction_count": 0,
+          "category_counts": {},
+          "model_version": "2026-05-01",
+          "submitted_documents": 1,
+          "elapsed_ms": 1118.52540000109
+        },
+        "redacted_characters": 248,
+        "elapsed_ms": 16750.116600000183,
+        "input_tokens": 16025,
+        "output_tokens": 104,
+        "response_id": "resp_07dfb54401e08cd2006a91dae656088190a5312717574ee25e"
+      },
+      "decision_gate": "no_case_branch",
+      "category": "wire_requests",
+      "priority": "Normal",
+      "confidence": 0.3,
+      "description": "This email is an automatic out-of-office reply indicating the sender is unavailable and advising to contact the operations desk for urgent wire request matters.",
+      "reasoning": "The email is clearly an automatic reply with no direct request action, but the subject references a wire request, suggesting the underlying intent before auto-reply was for wire services. Low confidence due to auto-reply nature and no actionable request in body.",
+      "leaks": [],
+      "placeholders_in_output": [],
+      "attempt": 1
+    }
+  ]
+}

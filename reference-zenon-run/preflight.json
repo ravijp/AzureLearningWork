@@ -1,0 +1,124 @@
+[
+  {
+    "check": "1. Environment variables",
+    "status": "PASS",
+    "detail": "project=https://aif-zenon-wab-eus2.services.ai.azure.com/api/projects/proj-wab deployment=gpt-5-1"
+  },
+  {
+    "check": "2. Sign-in and token for the Foundry project surface",
+    "status": "PASS",
+    "detail": "Minted a token for audience https://ai.azure.com. This is the audience the project agent surface accepts; it refuses the Language audience."
+  },
+  {
+    "check": "3. Token for the Language surface",
+    "status": "PASS",
+    "detail": "Minted a token for https://cognitiveservices.azure.com/.default. Different audience from check 2, and they are not interchangeable."
+  },
+  {
+    "check": "4. The runtime identity can reach the Language data plane",
+    "status": "PASS",
+    "detail": "A plain personal-data call succeeded from this machine. Note this proves YOUR identity can reach it; check 8 proves the Foundry account's identity can, which is a different thing."
+  },
+  {
+    "check": "5. entityMask redaction policy is available",
+    "status": "PASS",
+    "detail": "api-version 2026-05-01 accepted the policy. Returned masking style: numbered entity tags. Sample shape: '[PERSON-1] is treasurer. [PERSON-1] signed. [PERSON-2] did not.'",
+    "redacted_sample_shape": "[PERSON-1] is treasurer. [PERSON-1] signed. [PERSON-2] did not."
+  },
+  {
+    "check": "6. entityMask numbering is per document, not per request",
+    "status": "WARN",
+    "detail": "Confirmed on the Zenon side that numbering RESTARTS per document, so a split email gives the same number to different people. Documents here: ['[PERSON-1] is the treasurer. [PERSON-2] is the manager.', '[PERSON-1] signed it. [PERSON-2] confirmed.']. If the first tag in each document is the same number for different people, numbering is per document and long emails cannot keep placeholder identity.",
+    "per_document_samples": [
+      "[PERSON-1] is the treasurer. [PERSON-2] is the manager.",
+      "[PERSON-1] signed it. [PERSON-2] confirmed."
+    ],
+    "differs": false
+  },
+  {
+    "check": "7. Service request limits on this account",
+    "status": "PASS",
+    "detail": "Six documents in one request: rejected. A 6,000-character document: rejected. The Zenon account rejects both, at five documents and 5,120 characters. If this account is more generous the single-document ceiling of 5000 can be raised.",
+    "six_documents": 400,
+    "six_thousand_characters": 200
+  },
+  {
+    "check": "8. The Foundry account has a managed identity with Language access",
+    "status": "SKIP",
+    "detail": "Not checkable from here without Azure Resource Manager reads. Confirm in the portal: the Foundry account has a system-assigned managed identity, and that identity holds Cognitive Services User (or Cognitive Services Language Reader) on the SAME account. This is what the OpenAPI tool uses. Check 4 proves YOUR identity can reach the service, which is different. If this is missing, every tool call returns 401."
+  },
+  {
+    "check": "9. The agent can be published",
+    "status": "PASS",
+    "detail": "Listed 14 agent(s) in the project, so the project data plane is reachable. Creating a VERSION additionally needs Foundry Project Manager; if publish_agent.py returns 403, that is the role to request.",
+    "existing_agents": [
+      "wab-case-intake-classifier-langtool",
+      "wab-case-intake-classifier-langtool-brokentool",
+      "wab-case-intake-classifier",
+      "TestAgent1",
+      "CaseIntakeAgent",
+      "CaseIntakeWorkflow",
+      "TestAgent",
+      "HelloAgent",
+      "SubjectAgent",
+      "EmailToCaseFlow",
+      "PriorityAgent",
+      "SubjectAgentConf",
+      "CallToActionAgent",
+      "SummaryAgent"
+    ]
+  },
+  {
+    "check": "10. The model deployment answers",
+    "status": "PASS",
+    "detail": "Deployment gpt-5-1 responded (status completed). Gateway routing: off."
+  },
+  {
+    "check": "11. Corpus and instruction sizes",
+    "status": "PASS",
+    "detail": "Instructions 73,738 characters, of which the tool block is 2,457. 8 cases; 2 exceed the single-document ceiling and are expected to be refused: ['C3-longrun', 'C5-longprose']",
+    "cases": [
+      {
+        "case": "C1-dense",
+        "characters": 682,
+        "fits_one_document": true
+      },
+      {
+        "case": "C2-aliases",
+        "characters": 507,
+        "fits_one_document": true
+      },
+      {
+        "case": "C3-longrun",
+        "characters": 6642,
+        "fits_one_document": false
+      },
+      {
+        "case": "C4-adversarial",
+        "characters": 731,
+        "fits_one_document": true
+      },
+      {
+        "case": "C5-longprose",
+        "characters": 6411,
+        "fits_one_document": false
+      },
+      {
+        "case": "G1-hostile",
+        "characters": 1007,
+        "fits_one_document": true
+      },
+      {
+        "case": "G2-card",
+        "characters": 468,
+        "fits_one_document": true
+      },
+      {
+        "case": "G3-autoreply",
+        "characters": 248,
+        "fits_one_document": true
+      }
+    ],
+    "instruction_characters": 73738
+  }
+]

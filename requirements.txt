@@ -1,0 +1,8 @@
+# Pinned to the floors the Zenon-side build uses, so a finding here is a finding
+# about the same libraries. Newer is fine; older is not.
+azure-ai-projects>=2.3.0
+azure-identity>=1.19
+openai>=1.50
+pydantic>=2.7
+# Test only.
+pytest>=8.0

@@ -1,0 +1,8 @@
+# Results are per-environment and per-run. Keep the ones you report and ignore the rest.
+results/*.json
+!results/.gitkeep
+
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
