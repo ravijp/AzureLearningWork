@@ -116,7 +116,23 @@ python -m hosted.canary --broken-agent-name redact-then-classify-broken
 ```
 
 Only proceed to corpus work after **both** canaries pass. A shape that passes the
-success canary and fails the fail-closed one looks safe and is not.
+success canary and fails the fail-closed one looks safe and is not, which is why
+`canary.py` exits **2** when the fail-closed canary was never run: a partial run
+is not a pass. `--skip-fail-closed` accepts a partial run deliberately, and does
+not clear the agent for corpus work.
+
+## Reviewing this code
+
+Two properties carry the design, and both have tests:
+
+- **`_deduplicate()` returns disjoint spans.** `_apply()` replaces right to left
+  over the original text, so two intersecting spans write over each other and
+  corrupt the output. An early version let a staggered pair such as `[0,10)` and
+  `[8,16)` both survive and produced `[PERSON-1]ERSON-2]`. Where two detections
+  stagger, they are merged into one span covering both, because redacting more is
+  the safe direction.
+- **Nothing reaches the model except `result.redacted_text`.** If you add a field
+  to the classifier call, check it cannot carry source text.
 
 ## Things that will look like bugs and are not
 
@@ -136,7 +152,18 @@ success canary and fails the fail-closed one looks safe and is not.
 
 ## What this does not settle
 
-One gateway request, not fewer service calls. The hosted agent still makes two
+**One gateway request, not fewer service calls.** The hosted agent still makes two
 internal calls, one to Language and one to the classifier. The saving is to the
 *caller's* integration, which goes from two requests to one; it is not a reduction
 in work performed.
+
+**"Pinned" is narrower than it sounds.** The prompt and the response schema ship
+inside the deployment package, so they move only when a new version is deployed
+and the digest changes with them. `AZURE_AI_PROJECT_DEPLOYMENT` is a model
+deployment name, not a versioned agent reference, so model behaviour can still
+change if that deployment is updated in place. Pin the model version on the
+deployment itself if that matters in your environment.
+
+**Guardrails were not exercised as a difference.** Nothing fired on the Zenon
+policy. The WAB policy is the one that matters, and `optionb/control.py` remains
+the way to attribute a hit to the shape rather than to the content.

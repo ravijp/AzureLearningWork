@@ -13,7 +13,7 @@ between environments, and that difference is the reason to run it again.
 | Project | `proj-wab-demo` |
 | Model deployment | `gpt-5-1` (gpt-4.1-mini 2025-04-14, GlobalStandard) |
 | Language surface | the same account: `…cognitiveservices.azure.com` |
-| Agent | `redact-then-classify` version 1, `active` on first attempt |
+| Agent | `redact-then-classify` version 2, `active` on first attempt |
 | Runtime identity | granted `Cognitive Services User` at account scope |
 | Runtime | `python_3_13`, `remote_build`, cpu 1 / memory 2Gi |
 | Package | 49,175 bytes, 15 files, deterministic |
@@ -69,6 +69,33 @@ endpoint and no Language role. It has since been deleted.
 
 More than double what the superseded shape could accept. That shape refused
 anything over 5,000 characters.
+
+## A defect found by review, after the first run
+
+An external review of the published commit found that `_deduplicate()` could let
+two intersecting spans both survive: a staggered pair such as `[0,10)` and
+`[8,16)`, where neither contains the other. Reproduced immediately, and worse than
+reported. Because `_apply()` replaces right to left over the original text, the
+second replacement landed inside the first and produced:
+
+```
+source   : ABCDEFGHIJKLMNOP_tail
+redacted : [PERSON-1]ERSON-2]_tail
+```
+
+Corrupted output with a broken tag fragment. Version 2 merges staggered spans into
+one covering both, so a detected region is never partly redacted. Four tests were
+added, including an invariant over seven awkward arrangements asserting that
+`_deduplicate()` always returns disjoint spans.
+
+Worth noting how it was found. The Zenon corpus never produced staggered
+detections, so every live run passed and the unit tests passed; only reading the
+branch found it. Live measurement caught the value-versus-position numbering
+defect, and review caught this one. Neither method found the other's.
+
+Version 2 was redeployed and both canaries re-run: success 200 with no leak,
+fail-closed 502 `redaction_failed`, and the 10,429-character email still clean
+across three documents.
 
 ## What this does not settle
 

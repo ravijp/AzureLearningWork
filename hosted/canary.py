@@ -165,6 +165,14 @@ def main() -> int:
         default=None,
         help="A second agent deployed with an unreachable Language endpoint.",
     )
+    parser.add_argument(
+        "--skip-fail-closed",
+        action="store_true",
+        help=(
+            "Run only the success canary and still exit 0. Use this ONLY for a "
+            "quick check; it does not clear the agent for corpus work."
+        ),
+    )
     parser.add_argument("--project-endpoint", default=None)
     args = parser.parse_args()
 
@@ -192,17 +200,35 @@ def main() -> int:
         fail_ok = _check_fail_closed(status, body)
         if session:
             print(f"  session: {session}")
+    elif args.skip_fail_closed:
+        print("\n(fail-closed canary skipped by request)")
     else:
-        print("\n(skipping the fail-closed canary: --broken-agent-name not given)")
+        print()
+        print("=" * 70)
+        print("CANARY 2 of 2: NOT RUN")
+        print("=" * 70)
+        print("  The fail-closed canary needs --broken-agent-name: a second agent")
+        print("  deployed with an unreachable Language endpoint. Deploy one with")
+        print("  hosted.deploy, or pass --skip-fail-closed to accept a partial run.")
 
     print()
     print("=" * 70)
     print(f"success path   : {'PASS' if success_ok else 'FAIL'}")
-    if fail_ok is not None:
+    if fail_ok is None:
+        print("fail-closed    : NOT RUN")
+    else:
         print(f"fail-closed    : {'PASS' if fail_ok else 'FAIL'}")
     print("=" * 70)
 
-    return 0 if success_ok and fail_ok is not False else 1
+    # An unrun fail-closed canary is not a pass. A shape that succeeds on the
+    # happy path and leaks on the failure path looks safe and is not, so the
+    # exit code refuses to call that a success unless the skip was explicit.
+    if not success_ok or fail_ok is False:
+        return 1
+    if fail_ok is None and not args.skip_fail_closed:
+        print("\nEXIT 2: the principal failure mode was never tested.")
+        return 2
+    return 0
 
 
 if __name__ == "__main__":

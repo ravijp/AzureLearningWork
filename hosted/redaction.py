@@ -231,18 +231,47 @@ def _deduplicate(entities: list[Entity]) -> list[Entity]:
         if key not in unique:
             unique[key] = entity
 
+    # Longest-first at each start, so a span that contains another is seen first.
     ordered = sorted(unique.values(), key=lambda e: (e.start, -e.length))
     kept: list[Entity] = []
     for entity in ordered:
-        if kept and entity.start < kept[-1].end:
-            # Overlapping but not identical. Keep whichever covers more.
-            if entity.end > kept[-1].end:
-                if entity.length > kept[-1].length:
-                    kept[-1] = entity
-                else:
-                    kept.append(entity)
+        if not kept:
+            kept.append(entity)
             continue
-        kept.append(entity)
+
+        previous = kept[-1]
+        if entity.start >= previous.end:
+            # Disjoint. Nothing to resolve.
+            kept.append(entity)
+            continue
+
+        # The spans intersect. _apply() replaces right to left over the original
+        # text, so two intersecting spans would write over each other and corrupt
+        # the output: a staggered pair like [0,10) and [8,16) produced
+        # "[PERSON-1]ERSON-2]" before this branch resolved them. Exactly one span
+        # may survive any intersection.
+        #
+        # The wider span wins, measured by the extent it covers. Redacting more
+        # is the safe direction: the alternative leaves part of a detected value
+        # in the text.
+        if entity.end > previous.end and entity.length > previous.length:
+            kept[-1] = entity
+        elif entity.end > previous.end:
+            # Staggered: it reaches further right but covers less, and neither
+            # contains the other. Merge into one span covering both, so the tail
+            # of the second is redacted rather than left in the text.
+            #
+            # text is left empty deliberately: neither entity's own value spans
+            # the union. _apply() falls back to the source text for the span,
+            # which is the correct identity for a merged span.
+            kept[-1] = Entity(
+                start=previous.start,
+                length=entity.end - previous.start,
+                category=previous.category,
+                text="",
+            )
+        # Otherwise the previous span already contains this one: drop it.
+
     return kept
 
 

@@ -1,5 +1,21 @@
 """The assessment harness. Runs the corpus through both shapes and records what happened.
 
+THIS HARNESS RECORDS WHAT THE MODEL WROTE. DO NOT POINT IT AT REAL EMAIL UNCHANGED.
+
+The result files keep the model's descriptions and reasoning, the project endpoint,
+the deployment name and truncated exception messages. That is deliberate: the leak
+check works by looking at what the model wrote, so the text has to be kept to be
+checked. It is safe here only because every corpus case is invented.
+
+Run it against real correspondence and those records become a copy of model output
+derived from real email, sitting in results/. Before that: strip the description
+and reasoning fields, or accept that the output is as sensitive as the input and
+handle it accordingly. results/*.json is gitignored, which stops an accident
+reaching the repository but does nothing about the file on disk.
+
+This harness belongs to the SUPERSEDED shape. The shipping shape is hosted/, whose
+records carry counts and categories only.
+
 WHAT IT PRODUCES
 
   results/assessment-<timestamp>.json   Every run, in full, machine-readable.

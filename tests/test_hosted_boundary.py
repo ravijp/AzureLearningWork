@@ -371,6 +371,77 @@ def test_deduplicate_prefers_the_longer_of_two_overlapping_spans():
     assert kept[0].length == 8
 
 
+def _spans_are_disjoint(kept: list[Entity]) -> bool:
+    ordered = sorted(kept, key=lambda e: e.start)
+    return all(a.end <= b.start for a, b in zip(ordered, ordered[1:]))
+
+
+def test_staggered_overlapping_spans_do_not_both_survive():
+    """[0,10) and [8,16): neither contains the other, and both used to survive.
+
+    Two intersecting spans corrupt the output, because _apply() replaces right to
+    left over the original text and the second write lands inside the first
+    replacement. This produced "[PERSON-1]ERSON-2]_tail" before the fix.
+    """
+    text = "ABCDEFGHIJKLMNOP_tail"
+    entities = [
+        Entity(start=0, length=10, category="Person", text="ABCDEFGHIJ"),
+        Entity(start=8, length=8, category="Person", text="IJKLMNOP"),
+    ]
+    kept = _deduplicate(entities)
+
+    assert _spans_are_disjoint(kept)
+    redacted, _counts, _tags = _apply(text, kept)
+    # The whole detected region is covered, and the output is well formed.
+    assert redacted == "[PERSON-1]_tail"
+    assert "ERSON" not in redacted.replace("[PERSON-1]", "")
+
+
+def test_a_merged_span_covers_the_union_of_both_detections():
+    """Merging must not drop the tail of the second span."""
+    entities = [
+        Entity(start=0, length=10, category="Person", text="ABCDEFGHIJ"),
+        Entity(start=8, length=8, category="Person", text="IJKLMNOP"),
+    ]
+    kept = _deduplicate(entities)
+    assert len(kept) == 1
+    assert kept[0].start == 0
+    assert kept[0].end == 16
+
+
+def test_deduplicate_always_returns_disjoint_spans():
+    """The invariant _apply() depends on, over a spread of awkward arrangements."""
+    cases = [
+        # identical, contained, staggered, disjoint, chained staggers
+        [(0, 10), (0, 10)],
+        [(0, 10), (2, 4)],
+        [(0, 10), (8, 8)],
+        [(0, 5), (10, 5)],
+        [(0, 10), (8, 8), (14, 8)],
+        [(5, 3), (0, 10), (8, 2)],
+        [(0, 1), (0, 2), (1, 1), (1, 5)],
+    ]
+    for spans in cases:
+        entities = [
+            Entity(start=s, length=n, category="Person", text="x" * n)
+            for s, n in spans
+        ]
+        kept = _deduplicate(entities)
+        assert _spans_are_disjoint(kept), f"overlap survived for {spans}"
+
+
+def test_a_merged_span_still_redacts_the_whole_region():
+    """Whatever the arrangement, no part of a detected region survives in the text."""
+    text = "0123456789ABCDEF_tail"
+    entities = [
+        Entity(start=0, length=10, category="Person", text=""),
+        Entity(start=8, length=8, category="Person", text=""),
+    ]
+    redacted, _counts, _tags = _apply(text, _deduplicate(entities))
+    for character in "0123456789ABCDEF":
+        assert character not in redacted.replace("[PERSON-1]", ""), character
+
+
 def test_apply_works_right_to_left_without_shifting_offsets():
     """Replacement must not corrupt later positions; tags differ in length from values."""
     text = "aaaa BBBBBBBBBB cccc DD"

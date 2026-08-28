@@ -80,11 +80,16 @@ def parse_request(payload: Any) -> dict[str, Any]:
 
 
 def classify_redacted(redacted_text: str, client: Any = None) -> dict[str, Any]:
-    """Call the pinned classifier with redacted text and nothing else.
+    """Call the classifier with redacted text and nothing else.
 
-    store=False so the platform retains no copy of the turn. The agent version is
-    pinned by the caller's configuration rather than resolved as "latest", so a
-    result is attributable to a known classifier.
+    store=False so the platform retains no copy of the turn.
+
+    ON "PINNED". The prompt and the response schema are pinned: they ship inside
+    the deployment package, so they change only when a new agent version is
+    deployed and the package digest changes with them. AZURE_AI_PROJECT_DEPLOYMENT
+    is a model DEPLOYMENT NAME, not a versioned agent reference, so model
+    behaviour can still move if that deployment is updated in place. Pin the
+    model version on the deployment itself if that matters for your environment.
     """
     from optionb.classification_output import ClassificationOutput
     from optionb.instructions import base_instructions

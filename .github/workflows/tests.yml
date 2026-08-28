@@ -1,0 +1,74 @@
+name: tests
+
+# The boundary tests are the release gate for one claim: no raw email reaches a
+# generative model. Running them in the repository makes that claim checkable by
+# anyone reading the commit, rather than something a reader has to take on trust.
+#
+# Nothing here touches Azure. Every test is offline: the Language service and the
+# model are both stood in for, because the tests are about ORDER and FAILURE, not
+# about what the service returns. The live checks (hosted/verify_redaction.py and
+# hosted/canary.py) need credentials and are run by an operator.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          # Matches code_configuration.runtime = python_3_13 in hosted/deploy.py,
+          # so a syntax or typing difference shows up here rather than in the
+          # container.
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run the test suite
+        run: python -m pytest tests/ -q
+
+      - name: Check the deployment package builds and is deterministic
+        # Two builds of the same source must produce the same digest, or the
+        # digest stops identifying what was uploaded.
+        run: |
+          python -c "
+          from hosted.deploy import build_zip
+          first, digest_one = build_zip()
+          second, digest_two = build_zip()
+          assert digest_one == digest_two, 'the package build is not deterministic'
+          print(f'package: {len(first):,} bytes  sha256={digest_one}')
+          "
+
+      - name: Check no credential is in the agent definition
+        # The definition ships to Foundry and its metadata is readable. A key
+        # reaching it would be a leak, so this fails the build rather than
+        # relying on review.
+        run: |
+          python -c "
+          import json
+          from hosted.deploy import definition
+          spec = definition(
+              language_endpoint='https://example.cognitiveservices.azure.com',
+              project_endpoint='https://example.services.ai.azure.com/api/projects/p',
+              deployment='model',
+              cpu='1',
+              memory='2Gi',
+          )
+          text = json.dumps(spec).lower()
+          for forbidden in ('key', 'secret', 'password', 'token', 'credential'):
+              if forbidden in text.replace('use_default_azure_credential', ''):
+                  raise SystemExit(f'the agent definition mentions {forbidden!r}')
+          print('agent definition carries no credential')
+          "
