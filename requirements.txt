@@ -1,5 +1,10 @@
 # Pinned to the floors the Zenon-side build uses, so a finding here is a finding
 # about the same libraries. Newer is fine; older is not.
+#
+# The agentserver packages are what the hosted container runs; both went stable
+# on 26 August 2026. Validated against PyPI: 2026-08-29.
+azure-ai-agentserver-core>=2.1.0,<2.2.0
+azure-ai-agentserver-invocations>=1.1.0,<1.2.0
 azure-ai-projects>=2.3.0
 azure-identity>=1.19
 openai>=1.50

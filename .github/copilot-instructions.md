@@ -1,5 +1,20 @@
 # Working in this repository
 
+## Read this first: there are two shapes here, and one of them is superseded
+
+`hosted/` is **the correct shape** and the one to build on. It runs
+redact-then-classify as deterministic Python inside a Foundry Hosted Agent, so the
+model never receives raw email at all. Start at `hosted/README.md`.
+
+`optionb/` is the **superseded** shape, kept because its measurements are the
+evidence for the decision and because `output_floor.py` is still used. It put
+Azure AI Language behind a tool on a prompt agent, which means the model read the
+raw email before deciding whether to redact. Do not extend it, and do not treat
+its size ceiling or its numbering constraint as facts about the hosted shape:
+both were consequences of letting the model hold the text.
+
+The rest of this file applies to `optionb/` unless it says otherwise.
+
 This is a **measurement package**, not an application. Its job is to answer one
 architecture question on the WAB Foundry environment and produce a findings
 report. Read `README.md` first; it carries the question, what has already been
@@ -51,9 +66,14 @@ managed identity. There is no key path and no `.env` file. Do not add either.
 - The two surfaces need **different token audiences**. Language wants
   `https://cognitiveservices.azure.com`; the Foundry project agent surface wants
   `https://ai.azure.com` and refuses the other. Both are correct.
-- Emails over 5,000 characters are **refused by design**. See README section 2.
-  `WAB_TOOL_REDACTION_ALLOW_CHUNKED=1` lifts it and made things worse when tried.
+- Emails over 5,000 characters are **refused by design** *in `optionb/`*. See
+  README section 2. `WAB_TOOL_REDACTION_ALLOW_CHUNKED=1` lifts it and made things
+  worse when tried. **`hosted/` has no such ceiling**: it assigns placeholders in
+  application code keyed on the value, so a 10,429-character email spanning three
+  documents classified correctly with no leak on 29 August 2026.
 - `entityMask` numbering **restarts per document**. Not a defect in this code.
+  It is the reason `optionb/` refuses long emails, and the reason `hosted/`
+  discards the service's numbering and assigns its own.
 - ARM listing of Cognitive Services accounts returns an empty set for an identity
   with resource-group Contributor, while a direct GET on the account succeeds.
   Preflight check 8 probes directly for this reason.
